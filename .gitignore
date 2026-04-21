@@ -1,0 +1,52 @@
+# Rust
+/target/
+
+# Zig
+zig-cache/
+.zig-cache/
+zig-out/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.pdb
+
+# Temporary logs & test output
+.codex_*.log
+smux_*_stderr.txt
+smux_*_stdout.txt
+*.bak/
+
+# Runtime data
+data/
+
+# AI development tools
+CLAUDE.md
+SKILL.md
+AGENTS.md
+.claudeignore
+.claude/*
+!.claude/commands/
+.claude/commands/*
+!.claude/commands/fast.md
+smux-cli/
+
+# Editor/tool artifacts
+.cursor/
+
+# Nextcloud sync conflicts
+*(conflicted)*
+# Added by code-review-graph
+.code-review-graph/

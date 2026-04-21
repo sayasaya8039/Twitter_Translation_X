@@ -1,0 +1,20 @@
+/* Twitter Translation X — minimal styling for translated tweets.
+   translator/ui.js が付与するクラスを視覚的に差別化する。 */
+
+[data-ttx-translated="true"] {
+  /* 翻訳済みマーカー（将来のUI拡張用、現状は無印） */
+}
+
+.ttx-translation-tooltip,
+.tdx-translation-tooltip {
+  background: rgba(0, 0, 0, 0.85);
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.4;
+  max-width: 320px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  pointer-events: none;
+}

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twitter Translation X - 設定</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>Twitter Translation X</h1>
+      <p class="sub">X (旧 Twitter) タイムラインのフォールバック自動翻訳</p>
+      <p class="version">バージョン <span id="ttx-version">-</span></p>
+    </header>
+
+    <section class="card">
+      <h2>一般</h2>
+
+      <div class="row">
+        <label for="ttx-enabled">
+          <input type="checkbox" id="ttx-enabled">
+          <span>自動翻訳を有効にする</span>
+        </label>
+      </div>
+
+      <div class="row">
+        <label for="ttx-target-lang">翻訳先言語</label>
+        <select id="ttx-target-lang">
+          <option value="ja">日本語 (ja)</option>
+          <option value="en">English (en)</option>
+          <option value="zh">中文 (zh)</option>
+          <option value="ko">한국어 (ko)</option>
+          <option value="es">Español (es)</option>
+          <option value="fr">Français (fr)</option>
+          <option value="de">Deutsch (de)</option>
+          <option value="pt">Português (pt)</option>
+          <option value="ru">Русский (ru)</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label for="ttx-mode">優先モード</label>
+        <select id="ttx-mode">
+          <option value="chrome-only">Chrome のみ (オンデバイス・無料)</option>
+          <option value="hybrid">ハイブリッド (Chrome 優先 → 失敗時に有料 API)</option>
+          <option value="paid-first">有料 API 優先</option>
+        </select>
+        <p class="hint">Chrome 内蔵 Translator API は Chrome 141 以降で利用可能。モデルは初回使用時にダウンロードされます。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>表示カスタマイズ</h2>
+      <div class="row">
+        <label for="ttx-hide-ads">
+          <input type="checkbox" id="ttx-hide-ads">
+          <span>プロモツイート（広告）を非表示にする</span>
+        </label>
+        <p class="hint">ホーム / 検索 / トレンドに挿入される <code>placementTracking</code> 付きセル・広告トレンドを CSS で隠します。</p>
+      </div>
+      <div class="row">
+        <label for="ttx-hide-upsell">
+          <input type="checkbox" id="ttx-hide-upsell">
+          <span>Premium / 認証済み組織の勧誘バナーを非表示にする</span>
+        </label>
+        <p class="hint"><code>/i/premium_sign_up</code> や <code>/i/verified-orgs-signup</code> へのリンクを含む勧誘カードを隠します。</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>有料 API キー</h2>
+      <p class="hint">キーは <code>chrome.storage.local</code> に保存され、中継サーバーを経由せず各プロバイダに直接送信されます。拡張機能外部には送信されません。</p>
+
+      <div class="row">
+        <label for="ttx-key-gemini">Gemini API キー</label>
+        <div class="key-row">
+          <input type="password" id="ttx-key-gemini" placeholder="未設定" autocomplete="off">
+          <button type="button" data-provider="gemini" class="btn-save-key">保存</button>
+          <button type="button" data-provider="gemini" class="btn-clear-key">クリア</button>
+          <span class="key-status" id="ttx-status-gemini"></span>
+        </div>
+        <div class="row sub-row">
+          <label for="ttx-model-gemini">モデル</label>
+          <select id="ttx-model-gemini" class="model-select">
+            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+            <option value="gemini-3.1-flash">gemini-3.1-flash</option>
+            <option value="gemini-3.1-pro">gemini-3.1-pro</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="ttx-key-openai">OpenAI API キー</label>
+        <div class="key-row">
+          <input type="password" id="ttx-key-openai" placeholder="未設定" autocomplete="off">
+          <button type="button" data-provider="openai" class="btn-save-key">保存</button>
+          <button type="button" data-provider="openai" class="btn-clear-key">クリア</button>
+          <span class="key-status" id="ttx-status-openai"></span>
+        </div>
+        <div class="row sub-row">
+          <label for="ttx-model-openai">モデル</label>
+          <select id="ttx-model-openai" class="model-select">
+            <option value="gpt-5.4-nano">gpt-5.4-nano</option>
+            <option value="gpt-5.4-mini">gpt-5.4-mini</option>
+            <option value="gpt-5.4">gpt-5.4</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row">
+        <label for="ttx-key-claude">Anthropic (Claude) API キー</label>
+        <div class="key-row">
+          <input type="password" id="ttx-key-claude" placeholder="未設定" autocomplete="off">
+          <button type="button" data-provider="claude" class="btn-save-key">保存</button>
+          <button type="button" data-provider="claude" class="btn-clear-key">クリア</button>
+          <span class="key-status" id="ttx-status-claude"></span>
+        </div>
+        <div class="row sub-row">
+          <label for="ttx-model-claude">モデル</label>
+          <select id="ttx-model-claude" class="model-select">
+            <option value="claude-haiku-4-5-20251001">claude-haiku-4-5</option>
+            <option value="claude-sonnet-4-6">claude-sonnet-4-6</option>
+            <option value="claude-opus-4-7">claude-opus-4-7</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>フォールバック順序</h2>
+      <p class="hint">翻訳に失敗した場合、上から順に次のバックエンドを試行します。</p>
+      <div class="row">
+        <label for="ttx-primary">プライマリ</label>
+        <select id="ttx-primary">
+          <option value="chrome">Chrome (無料)</option>
+          <option value="gemini">Gemini</option>
+          <option value="openai">OpenAI</option>
+          <option value="claude">Claude</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>フォールバック</label>
+        <div id="ttx-fallback-list" class="fallback-list"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>診断 & 使用量</h2>
+      <div class="diag-row">
+        <button type="button" id="ttx-btn-refresh-diag">診断を更新</button>
+        <button type="button" id="ttx-btn-reset-usage">使用量をリセット</button>
+      </div>
+      <pre id="ttx-diag-output" class="diag-output">診断情報を読み込むには「診断を更新」を押してください。</pre>
+    </section>
+
+    <footer>
+      <p>
+        抽出元: <a href="https://github.com/ngalatis/TweetdeckX" target="_blank" rel="noopener">TweetdeckX</a> の翻訳サブシステム ·
+        ISC License
+      </p>
+    </footer>
+  </main>
+
+  <div id="ttx-toast" class="toast" hidden></div>
+
+  <script src="options.js"></script>
+</body>
+</html>

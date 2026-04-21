@@ -1,0 +1,68 @@
+{
+  "manifest_version": 3,
+  "name": "Twitter Translation X",
+  "version": "1.1.0",
+  "description": "X (旧 Twitter) のタイムラインを自動翻訳するフォールバック翻訳拡張。Chrome 内蔵 AI を既定とし Gemini / OpenAI / Claude にフォールバック。",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://x.com/*",
+    "https://twitter.com/*",
+    "https://generativelanguage.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_title": "Twitter Translation X の設定を開く"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*", "https://twitter.com/*"],
+      "js": [
+        "translator/metrics.js",
+        "translator/cache.js",
+        "translator/detector.js",
+        "translator/backends/chrome.js",
+        "translator/backends/gemini.js",
+        "translator/backends/openai.js",
+        "translator/backends/claude.js",
+        "translator/usage.js",
+        "translator/wasm/index.js",
+        "translator/router.js",
+        "translator/ui.js",
+        "translator/observer.js",
+        "translator/index.js",
+        "content.js"
+      ],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "translator/wasm/index.js",
+        "translator/wasm/worker.js",
+        "translator/wasm/probe.wasm"
+      ],
+      "matches": ["https://x.com/*", "https://twitter.com/*"]
+    }
+  ]
+}
