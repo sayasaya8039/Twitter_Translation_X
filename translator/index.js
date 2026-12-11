@@ -37,6 +37,9 @@
   const DEFAULT_CONFIG = Object.freeze({
     enabled: true,
     targetLang: 'ja',
+    // background.js の TDX_VALID_MODES と揃える。
+    // 'chrome-only' は外部 API を一切使わない（fallback / hedging とも無効）。
+    mode: 'hybrid', // 'chrome-only' | 'hybrid' | 'paid-first'
     primary: 'chrome',
     fallback: ['gemini', 'openai', 'claude'],
     models: {
@@ -46,6 +49,8 @@
     },
   });
 
+  const VALID_MODES = new Set(['chrome-only', 'hybrid', 'paid-first']);
+
   let config = null;
   let started = false;
   // tweetId → Promise（同じツイートの並行翻訳を抑止）
@@ -53,12 +58,35 @@
 
   function mergeConfig(incoming) {
     const src = incoming || {};
+    // mode を落とすと「Chrome のみ」が storage に残っても翻訳経路へ届かない。
+    // 不正値は hybrid（従来の primary + fallback）に戻す。
+    const mode = VALID_MODES.has(src.mode) ? src.mode : DEFAULT_CONFIG.mode;
     return {
       enabled: src.enabled !== false,
       targetLang: src.targetLang || DEFAULT_CONFIG.targetLang,
+      mode,
       primary: src.primary || DEFAULT_CONFIG.primary,
       fallback: Array.isArray(src.fallback) ? src.fallback.slice() : DEFAULT_CONFIG.fallback.slice(),
       models: Object.assign({}, DEFAULT_CONFIG.models, (src.models && typeof src.models === 'object') ? src.models : {}),
+    };
+  }
+
+  // 設定 UI に保存された primary/fallback はそのまま残し、翻訳リクエストの
+  // 時点で mode を適用する。ハイブリッドへ戻したときに順序を復元できる。
+  function buildRouterConfig(cfg) {
+    if (cfg.mode === 'chrome-only') {
+      return {
+        mode: 'chrome-only',
+        primary: 'chrome',
+        fallback: [],
+        models: cfg.models,
+      };
+    }
+    return {
+      mode: cfg.mode,
+      primary: cfg.primary,
+      fallback: cfg.fallback.slice(),
+      models: cfg.models,
     };
   }
 
@@ -164,11 +192,8 @@
       // 3. 並行リクエスト抑止
       if (pendingRequests.has(id)) return;
 
-      const routerConfig = {
-        primary: config.primary,
-        fallback: config.fallback,
-        models: config.models,
-      };
+      // 検出中にモードが切り替わっていても、呼び出し直前の config を使う。
+      const routerConfig = buildRouterConfig(config);
 
       const p = Router.translateRouted({
         text,

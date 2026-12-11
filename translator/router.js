@@ -3,7 +3,10 @@
 //
 // Contract:
 //   translateRouted({ text, sourceLang, targetLang, config })
-//     config = { primary, fallback: [...], models: { gemini, openai, claude } }
+//     config = { mode, primary, fallback: [...], models: { gemini, openai, claude } }
+//     mode === 'chrome-only' のときは order を ['chrome'] に固定する。
+//     保存済み fallback / backendOrder / API キーがあっても外部 API は呼ばない
+//     （失敗時フォールバックも 150ms hedging も起動しない）。
 //   → { translated, sourceLang, backend, usage?, attempts: [{backend, ok, error?}] }
 //   All-failure → throw new Error('all backends failed: ...')
 //
@@ -11,10 +14,11 @@
 //   - Semaphore(concurrency=4) で translateRouted 同時実行数を制限。
 //     viewport entry burst で 30-50 並列 API 呼び出しが走るのを防ぎ、
 //     レートリミット ヒット / 無駄な並行翻訳を回避する。
-//   - Hedging: order[0]==='chrome' かつ fallback 1件以上のとき、
-//     Chrome を即発火 + 150ms 後に first-fallback を並走させ、
-//     先着 success を採用する。Chrome モデルダウンロード待ちで詰まる
-//     ケースを回避（cold start で 1-3s 詰まる事例あり）。
+//   - Hedging: mode が chrome-only ではなく、order[0]==='chrome' かつ
+//     fallback 1件以上のとき、Chrome を即発火 + 150ms 後に first-fallback
+//     を並走させ、先着 success を採用する。Chrome モデルダウンロード待ちで
+//     詰まるケースを回避（cold start で 1-3s 詰まる事例あり）。
+//     chrome-only ではこのタイマー自体をセットしない。
 //
 // Usage telemetry: on each backend attempt (success OR failure), fire-and-forget
 // NS.usage.record(modelId, inTokens, outTokens, success).
@@ -73,7 +77,16 @@
     return out;
   }
 
+  function isChromeOnly(config) {
+    return !!(config && config.mode === 'chrome-only');
+  }
+
   function buildOrder(config) {
+    // 「Chrome のみ」は primary / fallback / legacy backendOrder より優先する。
+    // 外部バックエンドを order に残すと、失敗時フォールバックに加えて
+    // HEDGE_DELAY_MS 経過で hedging が外部 API を叩く。
+    if (isChromeOnly(config)) return ['chrome'];
+
     // Accept the leader-contract shape { primary, fallback } and also the
     // legacy { backendOrder } shape used by older callers (Observer/Index).
     if (config && Array.isArray(config.backendOrder) && config.backendOrder.length) {
@@ -246,22 +259,28 @@
     const order = buildOrder(config);
     const models = { ...DEFAULT_MODELS, ...(config.models || {}) };
     const attempts = [];
+    const job = { text, sourceLang, targetLang };
 
-    // Hedging path: chrome が primary かつ fallback 1件以上
-    if (order.length >= 2 && order[0] === 'chrome') {
-      const hedged = await tryHedgePair(order[0], order[1], { text, sourceLang, targetLang }, models, attempts);
+    if (isChromeOnly(config)) {
+      // 保存済み fallback / backendOrder / API キーがあっても外部は呼ばない。
+      // 失敗しても次のバックエンドへ進まず、150ms hedging タイマーも張らない。
+      const winner = await trySerial(['chrome'], job, models, attempts);
+      if (winner && winner.ok) return buildSuccess(winner, sourceLang, attempts);
+    } else if (order.length >= 2 && order[0] === 'chrome') {
+      // Hedging path: chrome が primary かつ fallback 1件以上。
+      const hedged = await tryHedgePair(order[0], order[1], job, models, attempts);
       if (hedged && hedged.ok) {
         return buildSuccess(hedged, sourceLang, attempts);
       }
       // 残り fallback (index 2 以降) を serial に試す
       const remaining = order.slice(2);
       if (remaining.length > 0) {
-        const tail = await trySerial(remaining, { text, sourceLang, targetLang }, models, attempts);
+        const tail = await trySerial(remaining, job, models, attempts);
         if (tail && tail.ok) return buildSuccess(tail, sourceLang, attempts);
       }
     } else {
-      // 通常 serial
-      const winner = await trySerial(order, { text, sourceLang, targetLang }, models, attempts);
+      // 通常 serial（paid-first や chrome 以外が primary のとき）
+      const winner = await trySerial(order, job, models, attempts);
       if (winner && winner.ok) return buildSuccess(winner, sourceLang, attempts);
     }
 

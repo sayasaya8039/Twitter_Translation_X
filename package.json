@@ -1,0 +1,9 @@
+{
+  "name": "twitter-translation-x",
+  "private": true,
+  "version": "1.1.0",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "check": "node --check background.js && node --check content.js && node --check options.js && node --check translator/index.js && node --check translator/router.js && node --check translator/backends/chrome.js && node --check translator/backends/gemini.js && node --check translator/backends/openai.js && node --check translator/backends/claude.js"
+  }
+}
